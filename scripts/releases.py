@@ -45,10 +45,11 @@ PLUGIN_FEED = os.environ.get("PLUGIN_RELEASES_FEED", FEED.replace("/ArcFin/ArcFi
 INTERNAL = os.environ.get("GITEA_INTERNAL_URL", "").rstrip("/")
 PUBLIC = "https://git.psmattas.com"
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
-# Builds are tagged v<version>-build-<build>.<unix time>, one tag for every platform that
-# uploaded that night, and the release title lists them. Releases up to 0.4.0 have a tag per
-# platform, <Platform>-<version>-build-<build>, and sort as if built at time 0.
-TAG = re.compile(r"/releases/tag/v(\d+)\.(\d+)\.(\d+)-build-(\d+)\.(\d+)$")
+# Builds are tagged v<version>-build-<build>.<yymmdd>.<hhmmss> (UTC), one tag for every
+# platform that uploaded that night, and the release title lists them; before 0.5.0 build 7
+# the build ended in the Unix time instead (<build>.<unix time>). Releases up to 0.4.0 have a
+# tag per platform, <Platform>-<version>-build-<build>, and sort first.
+TAG = re.compile(r"/releases/tag/v(\d+)\.(\d+)\.(\d+)-build-(\d+)((?:\.\d+){1,2})$")
 OLD_TAG = re.compile(r"/releases/tag/(iOS|macOS|tvOS)-(\d+)\.(\d+)\.(\d+)-build-(\d+)$")
 TITLE_PLATFORMS = {"iOS & iPadOS": "iOS", "macOS": "macOS", "tvOS": "tvOS"}
 PLATFORMS = [("iOS", "iPhone & iPad", "ios"), ("macOS", "Mac", "mac"), ("tvOS", "Apple TV", "tv")]
@@ -70,15 +71,17 @@ def warn(message):
 
 
 def tag_platforms(tag, title=""):
-    """The (platform, key) pairs a release tag covers; key is (major, minor, patch, build, time)."""
+    """The (platform, key) pairs a release tag covers; key is (major, minor, patch, build, when),
+    where when is the build number's parts after the first."""
     old = OLD_TAG.search("/releases/tag/" + tag)
     if old:
         platform, *numbers = old.groups()
-        return [(platform, tuple(int(n) for n in numbers) + (0,))]
+        return [(platform, tuple(int(n) for n in numbers) + ((),))]
     new = TAG.search("/releases/tag/" + tag)
     if not new:
         return []
-    key = tuple(int(n) for n in new.groups())
+    *numbers, when = new.groups()
+    key = tuple(int(n) for n in numbers) + (tuple(int(n) for n in when[1:].split(".")),)
     named = [TITLE_PLATFORMS[p.strip()] for p in title.split("·")[1:] if p.strip() in TITLE_PLATFORMS]
     return [(platform, key) for platform in named]
 
@@ -166,8 +169,8 @@ def clean(body, t):
 
 
 def build_number(key):
-    """A build's number as TestFlight shows it: 2.1795491084, or 1 for the older tags."""
-    return f"{key[3]}.{key[4]}" if key[4] else str(key[3])
+    """A build's number as TestFlight shows it: 7.261128.1503, 2.1795491084, or 1 for the older tags."""
+    return ".".join(str(n) for n in (key[3], *key[4]))
 
 
 def version_labels(releases):

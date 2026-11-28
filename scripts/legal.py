@@ -35,7 +35,7 @@ RELEASES = FEED.removesuffix("/releases.rss").replace("://", "\0", 1).replace("/
 # Inside the network Gitea writes some links with its internal address.
 INTERNAL = os.environ.get("GITEA_INTERNAL_URL", "").rstrip("/")
 PUBLIC = "https://git.psmattas.com"
-TAG = re.compile(r"^v(\d+\.\d+\.\d+)-build-(\d+(?:\.\d+)?)$")
+TAG = re.compile(r"^v(\d+\.\d+\.\d+)-build-(\d+(?:\.\d+){0,2})$")
 
 
 def escape(text):
