@@ -526,9 +526,9 @@ p { margin: 0; }
 .cta p { margin: 16px auto 0; max-width: 36em; color: var(--muted); font-size: 1.08rem; }
 .cta .hero-actions { justify-content: center; }
 .store-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; align-items: center; margin-top: 28px; }
-.store-badges a img, .store-badges span img { height: 48px; width: auto; }
-.store-badges .testflight img { border-radius: 10px; }
-.store-badges .soon { opacity: 0.4; }
+.app-store-badge { display: inline-flex; flex: none; }
+.app-store-badge:hover { text-decoration: none; }
+.app-store-badge img { height: 48px; width: auto; }
 .badge-light { display: none !important; }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .badge-dark { display: none !important; }
