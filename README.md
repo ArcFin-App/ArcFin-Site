@@ -116,6 +116,16 @@ A newly published release shows up within the hour. Nothing is committed to this
 python3 scripts/releases.py site/arcfin.psmattas.com
 ```
 
+## Cast receiver
+
+`cast/receiver/` is what a Chromecast or Google TV loads while Arcfin casts to it: application `EE807A61` in the Google Cast SDK Developer Console, which the app's Info.plist names. Google's receiver framework plays the stream. `receiver.js` adds Arcfin's splash, Skip and Up Next, the paused screen and lyrics. With the details the app sends along with each load, it also reports playback to the user's own Jellyfin server and plays the next episode itself. The decisions live in `receiver-logic.js`, which has tests:
+
+```sh
+node --test scripts/test-receiver.mjs
+```
+
+Older versions of the app send no details, and the page must still play what they send. A change here reaches every TV within about five minutes (Caddy gives `/cast/*` a short cache time), and the next time it casts. `/cast/*` also has its own content security policy in `arcfin.caddy`, since the video and pictures come from whichever Jellyfin server is casting.
+
 ## Search engines, errors and headers
 
 - `python3 scripts/i18n.py build` also writes `sitemap.xml`, listing every page with its language versions, and FAQ structured data for each page with questions, in its own language. `robots.txt` points search engines at the sitemap.

@@ -50,6 +50,10 @@ arcfin.psmattas.com {
     @legal path /legal/*
     header @legal Cache-Control "public, max-age=300"
 
+    # The Cast receiver's files aren't fingerprinted (TVs load them by these names), so they
+    # get a short cache time too, and a change reaches every TV within minutes.
+    header @cast Cache-Control "public, max-age=300"
+
     file_server
 
     # Missing pages get the 404 page in the language of the folder they
