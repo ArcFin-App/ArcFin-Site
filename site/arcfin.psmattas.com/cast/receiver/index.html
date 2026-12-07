@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  Arcfin's Cast receiver: what a Chromecast or Google TV shows while Arcfin casts to it.
+  Google's receiver framework plays the stream; this page only gives it Arcfin's splash,
+  loading and idle screens. It's registered in the Google Cast SDK Developer Console with this
+  page's address, and the app ID that gives goes in the app's Info.plist
+  (ArcfinCastReceiverAppID). Nothing here reports anywhere: no analytics on this page.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Arcfin</title>
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0B0B0C; overflow: hidden; }
+    cast-media-player {
+      --background-color: #0B0B0C;
+      --background-image: url("background.png");
+      --splash-background: #0B0B0C;
+      --splash-image: url("splash.png");
+      --splash-size: cover;
+      --logo-image: url("logo.png");
+      --logo-size: 120px;
+      --logo-background: transparent;
+      --progress-color: #FF6A4D;
+      --break-color: #FF6A4D;
+      --theme-hue: 10;
+      --font-family: "Google Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <cast-media-player></cast-media-player>
+  <script>
+    const context = cast.framework.CastReceiverContext.getInstance();
+    const options = new cast.framework.CastReceiverOptions();
+    // Stays connected through a long pause, so the sender's controls still work after it.
+    options.maxInactivity = 3600;
+    context.start(options);
+  </script>
+</body>
+</html>
