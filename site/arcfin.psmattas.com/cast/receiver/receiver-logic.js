@@ -136,6 +136,7 @@
 
   const api = { parseDetails, authHeader, streamURL, playMethod, contentType, segmentSpans, segmentAt, autoSkip,
                 skipLabel, nextEpisode, showsUpNext, progressReport, lyricAt, clock };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.ArcfinReceiver = api;
+  // Always on the page's global too: a script that defines `module` there mustn't hide it.
+  if (root) root.ArcfinReceiver = api;
+  if (typeof module !== "undefined" && module && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);
