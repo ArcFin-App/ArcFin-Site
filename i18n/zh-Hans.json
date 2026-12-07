@@ -827,5 +827,6 @@
   "How do I join the beta?": "如何加入测试版？",
   "The public beta gets new builds before the App Store. Install <strong>TestFlight</strong> from the App Store, then open the <a href=\"https://testflight.apple.com/join/kkC58n2w\">Arcfin invite</a> on your iPhone, iPad, Mac or Apple TV. New builds install automatically once Apple approves them. The Apple Watch app and CarPlay come with the iPhone app.": "公开测试版会比 App Store 更早收到新构建。从 App Store 安装 <strong>TestFlight</strong>，然后在 iPhone、iPad、Mac 或 Apple TV 上打开 <a href=\"https://testflight.apple.com/join/kkC58n2w\">Arcfin 邀请</a>。新构建在 Apple 批准后会自动安装。Apple Watch App 和 CarPlay 随 iPhone App 提供。",
   "Every update goes the same way: a nightly build for internal testers, then the public beta, then the App Store once both groups are happy. Security fixes skip the wait.": "每次更新都走同样的流程：先是给内部测试者的夜间构建，然后是公开测试版，两组测试者都满意后再进入 App Store。安全修复无需等待。",
-  "Help with Arcfin: installing it from the App Store, connecting to your Jellyfin server, playback, downloads, the TestFlight beta and how to get in touch.": "Arcfin 帮助：从 App Store 安装、连接你的 Jellyfin 服务器、播放、下载、TestFlight 测试版以及联系方式。"
+  "Help with Arcfin: installing it from the App Store, connecting to your Jellyfin server, playback, downloads, the TestFlight beta and how to get in touch.": "Arcfin 帮助：从 App Store 安装、连接你的 Jellyfin 服务器、播放、下载、TestFlight 测试版以及联系方式。",
+  "The public beta is on version <span data-version=\"beta\"></span>.": "公开测试版目前为 <span data-version=\"beta\"></span> 版本。"
 }

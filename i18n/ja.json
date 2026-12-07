@@ -827,5 +827,6 @@
   "How do I join the beta?": "ベータに参加するには?",
   "The public beta gets new builds before the App Store. Install <strong>TestFlight</strong> from the App Store, then open the <a href=\"https://testflight.apple.com/join/kkC58n2w\">Arcfin invite</a> on your iPhone, iPad, Mac or Apple TV. New builds install automatically once Apple approves them. The Apple Watch app and CarPlay come with the iPhone app.": "公開ベータには App Store より先に新しいビルドが届きます。App Store から <strong>TestFlight</strong> をインストールし、iPhone、iPad、Mac、Apple TV で <a href=\"https://testflight.apple.com/join/kkC58n2w\">Arcfin の招待</a>を開いてください。新しいビルドは Apple の承認後に自動でインストールされます。Apple Watch App と CarPlay は iPhone App に含まれます。",
   "Every update goes the same way: a nightly build for internal testers, then the public beta, then the App Store once both groups are happy. Security fixes skip the wait.": "どのアップデートも同じ流れです。内部テスター向けのナイトリービルド、次に公開ベータ、両方のグループが納得したら App Store へ。セキュリティ修正は待たずに配信されます。",
-  "Help with Arcfin: installing it from the App Store, connecting to your Jellyfin server, playback, downloads, the TestFlight beta and how to get in touch.": "Arcfin のヘルプ:App Store からのインストール、Jellyfin サーバへの接続、再生、ダウンロード、TestFlight ベータ、お問い合わせ方法。"
+  "Help with Arcfin: installing it from the App Store, connecting to your Jellyfin server, playback, downloads, the TestFlight beta and how to get in touch.": "Arcfin のヘルプ:App Store からのインストール、Jellyfin サーバへの接続、再生、ダウンロード、TestFlight ベータ、お問い合わせ方法。",
+  "The public beta is on version <span data-version=\"beta\"></span>.": "パブリックベータは現在バージョン <span data-version=\"beta\"></span> です。"
 }
