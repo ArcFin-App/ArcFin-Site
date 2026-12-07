@@ -1,10 +1,11 @@
 <!doctype html>
 <!--
   Arcfin's Cast receiver: what a Chromecast or Google TV shows while Arcfin casts to it.
-  Google's receiver framework plays the stream; this page only gives it Arcfin's splash,
-  loading and idle screens. It's registered in the Google Cast SDK Developer Console with this
-  page's address, and the app ID that gives goes in the app's Info.plist
-  (ArcfinCastReceiverAppID). Nothing here reports anywhere: no analytics on this page.
+  Google's receiver framework plays the stream; receiver.js adds Arcfin's screens, reports
+  playback to the user's own Jellyfin server and plays the next episode (see its comment for
+  what it sends where). It's registered in the Google Cast SDK Developer Console with this
+  page's address, as application EE807A61, which the app's Info.plist names
+  (ArcfinCastReceiverAppID). No analytics on this page.
 -->
 <html lang="en">
 <head>
@@ -12,32 +13,40 @@
   <meta name="robots" content="noindex">
   <title>Arcfin</title>
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
-  <style>
-    html, body { margin: 0; height: 100%; background: #0B0B0C; overflow: hidden; }
-    cast-media-player {
-      --background-color: #0B0B0C;
-      --background-image: url("background.png");
-      --splash-background: #0B0B0C;
-      --splash-image: url("splash.png");
-      --splash-size: cover;
-      --logo-image: url("logo.png");
-      --logo-size: 120px;
-      --logo-background: transparent;
-      --progress-color: #FF6A4D;
-      --break-color: #FF6A4D;
-      --theme-hue: 10;
-      --font-family: "Google Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
-    }
-  </style>
+  <link rel="stylesheet" href="receiver.css">
 </head>
 <body>
   <cast-media-player></cast-media-player>
-  <script>
-    const context = cast.framework.CastReceiverContext.getInstance();
-    const options = new cast.framework.CastReceiverOptions();
-    // Stays connected through a long pause, so the sender's controls still work after it.
-    options.maxInactivity = 3600;
-    context.start(options);
-  </script>
+
+  <div id="skip" class="pill skip" hidden>
+    <span id="skip-label"></span>
+    <span id="skip-hint" class="hint"></span>
+  </div>
+
+  <div id="up-next" class="card up-next" hidden>
+    <img id="up-next-image" alt="">
+    <div class="text">
+      <span id="up-next-label" class="eyebrow"></span>
+      <span id="up-next-title" class="title"></span>
+      <span id="up-next-episode" class="subtitle"></span>
+    </div>
+    <span id="up-next-count" class="count"></span>
+  </div>
+
+  <div id="paused" class="paused" hidden>
+    <img id="paused-image" alt="">
+    <div class="text">
+      <span id="paused-label" class="eyebrow"></span>
+      <span id="paused-title" class="title"></span>
+      <span id="paused-subtitle" class="subtitle"></span>
+      <div class="bar"><div id="paused-bar"></div></div>
+      <span id="paused-time" class="time"></span>
+    </div>
+  </div>
+
+  <div id="lyric" class="lyric" hidden></div>
+
+  <script src="receiver-logic.js"></script>
+  <script src="receiver.js"></script>
 </body>
 </html>
