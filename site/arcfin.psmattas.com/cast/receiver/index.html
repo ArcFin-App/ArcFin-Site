@@ -5,7 +5,9 @@
   playback to the user's own Jellyfin server and plays the next episode (see its comment for
   what it sends where). It's registered in the Google Cast SDK Developer Console with this
   page's address, as application EE807A61, which the app's Info.plist names
-  (ArcfinCastReceiverAppID). No analytics on this page.
+  (ArcfinCastReceiverAppID). No analytics on this page. Raise the ?v= on the three links below
+  with every change to them: these files aren't fingerprinted, and a TV keeps what Cloudflare
+  last handed out under the same address.
 -->
 <html lang="en">
 <head>
@@ -13,7 +15,7 @@
   <meta name="robots" content="noindex">
   <title>Arcfin</title>
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
-  <link rel="stylesheet" href="receiver.css">
+  <link rel="stylesheet" href="receiver.css?v=2">
 </head>
 <body>
   <cast-media-player></cast-media-player>
@@ -46,7 +48,7 @@
 
   <div id="lyric" class="lyric" hidden></div>
 
-  <script src="receiver-logic.js"></script>
-  <script src="receiver.js"></script>
+  <script src="receiver-logic.js?v=2"></script>
+  <script src="receiver.js?v=2"></script>
 </body>
 </html>
