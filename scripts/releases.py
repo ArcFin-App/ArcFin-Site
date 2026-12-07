@@ -3,7 +3,12 @@
 
 Reads the app repository's release feed once, then:
 - writes the newest version for each platform into every element marked
-  data-version="iOS", "macOS", "tvOS" or "latest";
+  data-version="iOS", "macOS", "tvOS" or "latest", nightly pre-releases
+  included;
+- writes the App Store version, the newest full (not pre-release) release
+  from the Gitea API, into every element marked data-version="appstore" and
+  the home page's softwareVersion. Until there's a full release, or if the
+  API can't be read, the page's own text stays;
 - writes the release notes into changelog/index.html, between the
   <!-- releases --> and <!-- /releases --> markers, with the Arcfin Sync
   plugin's releases (from its own feed) under their own filter;
@@ -130,7 +135,7 @@ def clean(body, t):
     if INTERNAL:
         body = body.replace(INTERNAL, PUBLIC)
     # Badges and the TestFlight review note are for the release page, not the site.
-    body = re.sub(r"<p[^>]*>(?:(?!</p>).)*?(?:testflight-badge|img\.shields\.io)(?:(?!</p>).)*</p>\s*", "", body, flags=re.S)
+    body = re.sub(r"<p[^>]*>(?:(?!</p>).)*?(?:testflight-badge|app-store-badge|img\.shields\.io)(?:(?!</p>).)*</p>\s*", "", body, flags=re.S)
     body = re.sub(r"<blockquote>(?:(?!</blockquote>).)*When will I get this build\?.*?</blockquote>\s*", "", body, flags=re.S)
     body = re.sub(r"<p[^>]*>Built from <code>main</code>(?:(?!</p>).)*</p>\s*", "", body, flags=re.S)
     body = re.sub(r"<(script|style|iframe)\b.*?</\1>", "", body, flags=re.S | re.I)
@@ -348,16 +353,35 @@ def badge(text, label="version", name=BADGE):
 SHOT_NAME = re.compile(r"(?:iPhone|iPad|Mac|AppleTV)-\d\d-[a-z-]+\.webp")
 
 
-def screenshots():
-    """Unpacks each platform's newest screenshots. Any failure keeps the repo's shots."""
+def read_api():
+    """The app's releases from the Gitea API, with their prerelease flags and assets, or None."""
     feed = urllib.parse.urlsplit(FEED)
     repo = feed.path.rsplit("/releases.rss", 1)[0]
     api = f"{feed.scheme}://{feed.netloc}/api/v1/repos{repo}/releases?limit=50"
     try:
         with urllib.request.urlopen(request(api), timeout=20) as response:
-            releases = json.load(response)
+            return json.load(response)
     except Exception as error:
-        warn(f"Couldn't read the releases for screenshots ({error}); keeping the repo's.")
+        warn(f"Couldn't read the releases from the API ({error}); keeping the repo's screenshots and App Store version.")
+        return None
+
+
+def appstore_version(releases):
+    """The version of the newest full release, which is the one on the App Store, or None.
+    Nightlies stay pre-releases; a build is made a full release once it's on the App Store."""
+    newest = None
+    for release in releases or ():
+        if release.get("prerelease") or release.get("draft"):
+            continue
+        for _, key in tag_platforms(release.get("tag_name", ""), release.get("name", "")):
+            if newest is None or key > newest:
+                newest = key
+    return f"{newest[0]}.{newest[1]}.{newest[2]}" if newest else None
+
+
+def screenshots(releases):
+    """Unpacks each platform's newest screenshots. Any failure keeps the repo's shots."""
+    if releases is None:
         return
     shots = os.path.join(SITE, "assets", "shots")
     auto = os.path.join(shots, "auto")
@@ -390,7 +414,8 @@ def screenshots():
 
 
 def main():
-    screenshots()
+    api = read_api()
+    screenshots(api)
     try:
         releases = read_feed()
         if not releases:
@@ -417,6 +442,12 @@ def main():
     software = re.compile(r'("softwareVersion":")[^"]*(")')
 
     shown = dict(labels)
+    appstore = appstore_version(api)
+    if appstore:
+        shown["appstore"] = appstore
+        print(f"appstore: {appstore}")
+    else:
+        print("appstore: no full release yet; keeping the page's text")
     if plugin:
         shown["plugin"] = ".".join(map(str, plugin[0]["key"]))
         print(f"plugin: {shown['plugin']}")
@@ -425,7 +456,7 @@ def main():
     def stamp(text):
         text = span.sub(lambda m: m.group(1) + shown[m.group(2)] + m.group(3) if m.group(2) in shown else m.group(0), text)
         text = counter.sub(lambda m: m.group(1) + count + m.group(2), text)
-        return software.sub(lambda m: m.group(1) + labels["latest"] + m.group(2), text)
+        return software.sub(lambda m: m.group(1) + shown.get("appstore", labels["latest"]) + m.group(2), text)
 
     for root, _, files in os.walk(SITE):
         for name in files:

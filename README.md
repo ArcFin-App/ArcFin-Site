@@ -16,9 +16,9 @@ The site is plain, hand-written HTML and CSS: no framework, no build step and no
 
 | Path | What it's for |
 |---|---|
-| `/` | Landing page: features, platforms, privacy, open source, roadmap, FAQ and the TestFlight link |
-| `/support` | Help and FAQ, plus contacts. TestFlight's release notes link here, and App Store Connect requires it |
-| `/roadmap` | History since May 2026, what's on TestFlight now and the plan to the App Store |
+| `/` | Landing page: features, platforms, privacy, open source, roadmap, FAQ and the App Store link |
+| `/support` | Help and FAQ, including how to join the beta, plus contacts. TestFlight's release notes link here, and App Store Connect requires it |
+| `/roadmap` | History since May 2026, what's on the App Store now and how updates reach it |
 | `/plugin` | The optional Arcfin Sync server plugin: what it adds, with and without it, and how to install it |
 | `/changelog` | Every TestFlight build's release notes, filterable by platform, plus the plugin's releases under Plugin. Built from both release feeds on each deploy |
 | `/contribute` | How to help with code, issues, translations and testing |
@@ -65,11 +65,13 @@ Then open <http://localhost:8000>. Check both light and dark appearance and a ph
 
 Screenshots live in `assets/shots/` as WebP: 660 px wide for portrait, 1400 px for landscape.
 
-Most come from the app itself, in `assets/shots/auto/`. When a build goes to the App Store and its release is made a full release, the app's screenshots workflow runs a UI test against Jellyfin's public demo server and attaches `screenshots-<platform>.zip` to that release ([ArcFin/ArcFin#266](https://git.psmattas.com/ArcFin/ArcFin/issues/266)). Each file is named after its device and screen, like `iPhone-01-home.webp`, `iPad-06-library.webp` or `AppleTV-09-stats.webp`, and pages use those names directly: the [Screenshots page](https://arcfin.psmattas.com/screenshots/) shows every device, and each feature on the landing page has a toggle that shows it on iPhone, iPad, Mac and Apple TV, for the devices that have that screen.
+Most come from the app itself, in `assets/shots/auto/`. When a build goes to the App Store and its release is made a full release, the app's screenshots workflow runs a UI test against the App Review server (freely licensed films and music) and attaches `screenshots-<platform>.zip` to that release ([ArcFin/ArcFin#266](https://git.psmattas.com/ArcFin/ArcFin/issues/266)). Each file is named after its device and screen, like `iPhone-01-home.webp`, `iPad-06-library.webp` or `AppleTV-09-stats.webp`, and pages use those names directly: the [Screenshots page](https://arcfin.psmattas.com/screenshots/) shows every device, and each feature on the landing page has a toggle that shows it on every device that has that screen.
 
 At deploy time, `scripts/releases.py` downloads the newest **published** zip for each platform and unpacks it over the copies in `assets/shots/auto/`, so each picture is replaced in place by the newest release. That happens on the runner and the result goes to the server; nothing is committed back. The copies in the repo are only the fallback when no zip can be read, so refresh them now and then. Drafts aren't visible to the deploy, so a release's screenshots go live once it's published.
 
-To show a new screen, add a `<figure>` for it on the Screenshots page with its `width` and `height`. Only the Lock Screen's Now Playing and the download Live Activity (`now-playing.webp`, `download-activity.webp`) are taken by hand, since a UI test can't show the Lock Screen; replace those with a file of the same name and aspect ratio. Use a demo library with public-domain titles, not a personal server.
+To show a new screen, add a `<figure>` for it on the Screenshots page with its `width` and `height`. iPhone Duo and Apple Watch aren't covered by the UI test, so their screenshots are committed by hand: `assets/shots/duo/Duo-NN-<screen>.webp` (660 px wide, the folded outer display) and `assets/shots/watch/Watch-NN-<screen>.webp` (422 × 514, as taken). The release zips never touch them.
+
+The Lock Screen's Now Playing and the download Live Activity (`now-playing.webp`, `download-activity.webp`) are taken by hand too, since a UI test can't show the Lock Screen; replace those with a file of the same name and aspect ratio. Use a demo library with public-domain titles, not a personal server.
 
 ## Keeping it accurate
 
@@ -98,10 +100,11 @@ The site sits behind Cloudflare, which keeps CSS, scripts and images for hours. 
 
 ### Versions and changelog
 
-Two things on the site aren't edited by hand: the version on each platform card and in the hero badge, and the `/changelog` page. Before syncing, the deploy runs [`scripts/releases.py`](scripts/releases.py), which reads the app repository's [release feed](https://git.psmattas.com/ArcFin/ArcFin/releases.rss). It then:
+Two things on the site aren't edited by hand: the versions (the App Store version on each platform card, in the hero and on the roadmap, and the newest beta version where text is about the beta), and the `/changelog` page. Before syncing, the deploy runs [`scripts/releases.py`](scripts/releases.py), which reads the app repository's [release feed](https://git.psmattas.com/ArcFin/ArcFin/releases.rss). It then:
 
-- writes the newest release for each platform into every element marked `data-version="iOS"`, `"macOS"`, `"tvOS"` or `"latest"`;
-- rebuilds the changelog between the `<!-- releases -->` markers in `changelog/index.html`, grouped by version and build, with a platform filter. Each build has one release for every platform that uploaded, tagged `v<version>-build-<build>.<yymmdd>.<hhmmss>` in UTC (`<build>.<unix time>` before 0.5.0 build 7), whose title lists those platforms. Its notes appear once, marked for each of its platforms so the filter still works, under its full build number (Build 7.261128.1503), and a folded section such as Under the hood stays folded. Releases up to 0.4.0 have a release per platform, tagged `<Platform>-<version>-build-<build>`, and are shown as before. The badges and the TestFlight review note are left out;
+- writes the newest release for each platform into every element marked `data-version="iOS"`, `"macOS"`, `"tvOS"` or `"latest"`. These count nightly pre-releases, so use them only for text about the beta;
+- writes the App Store version into every element marked `data-version="appstore"`, and into the landing page's `softwareVersion`. It's the newest **full** release: nightlies are published as pre-releases, and a build's release is made a full release once it's on the App Store. The feed doesn't say which releases are pre-releases, so this one comes from the Gitea API (`/api/v1/repos/ArcFin/ArcFin-Apple/releases`, field `prerelease`), from the same request that finds the screenshots. Until there's a full release, or if the API can't be read, the text already in the page stays, so keep it set to the current App Store version;
+- rebuilds the changelog between the `<!-- releases -->` markers in `changelog/index.html`, grouped by version and build, with a platform filter. Each build has one release for every platform that uploaded, tagged `v<version>-build-<build>.<yymmdd>.<hhmmss>` in UTC (`<build>.<unix time>` before 0.5.0 build 7), whose title lists those platforms. Its notes appear once, marked for each of its platforms so the filter still works, under its full build number (Build 7.261128.1503), and a folded section such as Under the hood stays folded. Releases up to 0.4.0 have a release per platform, tagged `<Platform>-<version>-build-<build>`, and are shown as before. The TestFlight and App Store badges, the shields badges and the TestFlight review note are left out;
 - reads the [Arcfin Sync plugin's release feed](https://git.psmattas.com/ArcFin/Arcfin-Sync/releases.rss) too: its releases go in the changelog under the **Plugin** filter, and its newest version into every `data-version="plugin"` element. If only that feed can't be read, the app's changelog is still built and the plugin part is left out;
 - unpacks the newest screenshots for each platform (see [Updating screenshots](#updating-screenshots)).
 - writes `badges/version.svg`, the app's newest version and build, which the app's README shows. Badge services fetch from servers Cloudflare sometimes challenges (it showed "inaccessible"), so the badge is made here instead. If the feed can't be read, the live site's badge is kept.
