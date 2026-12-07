@@ -11,6 +11,16 @@
 (function () {
   "use strict";
   const R = self.ArcfinReceiver;
+  // Arcfin's extras must never stop a stream playing: each handler runs through this, and a
+  // failure is logged and shown on the TV instead of breaking the load.
+  const guard = (name, handler) => function (event) {
+    try {
+      const result = handler(event);
+      if (result && typeof result.catch === "function") result.catch((error) => failed(name, error));
+    } catch (error) {
+      failed(name, error);
+    }
+  };
   const NAMESPACE = "urn:x-cast:com.psmattas.arcfin";
   const framework = cast.framework;
   const messages = framework.messages;
@@ -25,8 +35,20 @@
     upNextEpisode: $("up-next-episode"), upNextCount: $("up-next-count"), upNextLabel: $("up-next-label"),
     paused: $("paused"), pausedImage: $("paused-image"), pausedTitle: $("paused-title"), pausedSubtitle: $("paused-subtitle"),
     pausedBar: $("paused-bar"), pausedTime: $("paused-time"), pausedLabel: $("paused-label"),
-    lyric: $("lyric"),
+    lyric: $("lyric"), notice: $("notice"),
   };
+
+  function failed(name, error) {
+    console.error("Arcfin: " + name, error);
+    showNotice("Arcfin " + name + ": " + ((error && error.message) || error));
+  }
+
+  // A line along the bottom of the TV saying why something didn't play, with the receiver
+  // framework's own code, so a report about it can say what happened.
+  function showNotice(text) {
+    ui.notice.textContent = text;
+    show(ui.notice);
+  }
 
   // What's playing now, from the app's details, and what's been done with it.
   let details = null;
@@ -80,16 +102,21 @@
 
   // A new load from the app, or the next episode from here.
   player.setMessageInterceptor(messages.MessageType.LOAD, (request) => {
-    if (item && !movingOn) reportStopped();
-    details = R.parseDetails(request.credentials);
-    item = details ? details.item : null;
-    spans = null; skipped = new Set(); next = null; lyrics = null;
-    reported = false; reachable = false; lastReportAt = 0; movingOn = false;
-    hide(ui.skip); hide(ui.upNext); hide(ui.paused); hide(ui.lyric);
+    try {
+      if (item && !movingOn) reportStopped();
+      details = R ? R.parseDetails(request.credentials) : null;
+      item = details ? details.item : null;
+      spans = null; skipped = new Set(); next = null; lyrics = null;
+      reported = false; reachable = false; lastReportAt = 0; movingOn = false;
+      hide(ui.skip); hide(ui.upNext); hide(ui.paused); hide(ui.lyric); hide(ui.notice);
+    } catch (error) {
+      details = null; item = null;
+      failed("load", error);
+    }
     return request;
   });
 
-  player.addEventListener(events.PLAYER_LOAD_COMPLETE, async () => {
+  player.addEventListener(events.PLAYER_LOAD_COMPLETE, guard("load complete", async () => {
     if (!details || !item) return;
     report("/Sessions/Playing", R.progressReport(details, item, position(), false));
     const isSong = item.type === "Audio";
@@ -114,9 +141,9 @@
       }
     }
     sendStatus();
-  });
+  }));
 
-  player.addEventListener(events.TIME_UPDATE, () => {
+  player.addEventListener(events.TIME_UPDATE, guard("time", () => {
     if (!details || !item) return;
     const seconds = position();
     const duration = player.getDurationSec() || 0;
@@ -160,32 +187,46 @@
       ui.lyric.textContent = line || "";
       if (line) show(ui.lyric); else hide(ui.lyric);
     }
-  });
+  }));
 
-  player.addEventListener(events.PAUSE, () => {
+  player.addEventListener(events.PAUSE, guard("pause", () => {
     if (!item) return;
     if (details) report("/Sessions/Playing/Progress", R.progressReport(details, item, position(), true));
     showPaused();
-  });
+  }));
 
-  player.addEventListener(events.PLAY, () => {
+  player.addEventListener(events.PLAY, guard("play", () => {
     hide(ui.paused);
     if (details && item) report("/Sessions/Playing/Progress", R.progressReport(details, item, position(), false));
-  });
+  }));
 
-  player.addEventListener(events.SEEKED, () => {
+  player.addEventListener(events.SEEKED, guard("seek", () => {
     if (details && item) report("/Sessions/Playing/Progress", R.progressReport(details, item, position(), false));
-  });
+  }));
 
-  player.addEventListener(events.MEDIA_FINISHED, () => {
+  // Only the end of the stream counts as watched and plays the next episode. A stop is
+  // reported by REQUEST_STOP and a new load by the interceptor; an error is reported where it
+  // happened.
+  player.addEventListener(events.MEDIA_FINISHED, guard("finished", (event) => {
     if (!details || !item) return;
-    const finished = item;
-    const duration = player.getDurationSec() || position();
-    report("/Sessions/Playing/Stopped", R.progressReport(details, finished, duration, false));
-    if (next && details.playsNext) playNext(next);
-  });
+    const reason = event && event.endedReason;
+    if (reason === "END_OF_STREAM") {
+      const duration = player.getDurationSec() || position();
+      report("/Sessions/Playing/Stopped", R.progressReport(details, item, duration, false));
+      if (next && details.playsNext) playNext(next);
+    } else if (reason === "ERROR" && reported) {
+      const at = event.currentMediaTime != null ? event.currentMediaTime : position();
+      report("/Sessions/Playing/Stopped", R.progressReport(details, item, at, false));
+    }
+  }));
 
-  player.addEventListener(events.REQUEST_STOP, () => reportStopped());
+  player.addEventListener(events.REQUEST_STOP, guard("stop", () => reportStopped()));
+
+  player.addEventListener(events.ERROR, (event) => {
+    const code = event && (event.detailedErrorCode != null ? event.detailedErrorCode : event.reason);
+    console.error("Arcfin: playback error", event);
+    showNotice("Couldn’t play this (Cast error " + code + ")");
+  });
 
   // The paused screen: the title, the show and episode, the poster and where it's up to.
   function showPaused() {

@@ -68,3 +68,9 @@ cast-media-player {
   position: absolute; left: 96px; right: 96px; bottom: 120px; text-align: center;
   font-size: 48px; font-weight: 700; line-height: 1.25; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
 }
+
+/* Why something didn't play, along the bottom. */
+.notice {
+  position: absolute; left: 72px; right: 72px; bottom: 48px; text-align: center;
+  color: rgba(255, 255, 255, 0.8); font-size: 24px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
