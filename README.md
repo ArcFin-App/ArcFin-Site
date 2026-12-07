@@ -16,9 +16,9 @@ The site is plain, hand-written HTML and CSS: no framework, no build step and no
 
 | Path | What it's for |
 |---|---|
-| `/` | Landing page: features, platforms, privacy, open source, roadmap, FAQ and the TestFlight link |
-| `/support` | Help and FAQ, plus contacts. TestFlight's release notes link here, and App Store Connect requires it |
-| `/roadmap` | History since May 2026, what's on TestFlight now and the plan to the App Store |
+| `/` | Landing page: features, platforms, privacy, open source, roadmap, FAQ and the App Store link |
+| `/support` | Help and FAQ, including how to join the beta, plus contacts. TestFlight's release notes link here, and App Store Connect requires it |
+| `/roadmap` | History since May 2026, what's on the App Store now and how updates reach it |
 | `/plugin` | The optional Arcfin Sync server plugin: what it adds, with and without it, and how to install it |
 | `/changelog` | Every TestFlight build's release notes, filterable by platform, plus the plugin's releases under Plugin. Built from both release feeds on each deploy |
 | `/contribute` | How to help with code, issues, translations and testing |
@@ -100,10 +100,11 @@ The site sits behind Cloudflare, which keeps CSS, scripts and images for hours. 
 
 ### Versions and changelog
 
-Two things on the site aren't edited by hand: the version on each platform card and in the hero badge, and the `/changelog` page. Before syncing, the deploy runs [`scripts/releases.py`](scripts/releases.py), which reads the app repository's [release feed](https://git.psmattas.com/ArcFin/ArcFin/releases.rss). It then:
+Two things on the site aren't edited by hand: the versions (the App Store version on each platform card, in the hero and on the roadmap, and the newest beta version where text is about the beta), and the `/changelog` page. Before syncing, the deploy runs [`scripts/releases.py`](scripts/releases.py), which reads the app repository's [release feed](https://git.psmattas.com/ArcFin/ArcFin/releases.rss). It then:
 
-- writes the newest release for each platform into every element marked `data-version="iOS"`, `"macOS"`, `"tvOS"` or `"latest"`;
-- rebuilds the changelog between the `<!-- releases -->` markers in `changelog/index.html`, grouped by version and build, with a platform filter. Each build has one release for every platform that uploaded, tagged `v<version>-build-<build>.<yymmdd>.<hhmmss>` in UTC (`<build>.<unix time>` before 0.5.0 build 7), whose title lists those platforms. Its notes appear once, marked for each of its platforms so the filter still works, under its full build number (Build 7.261128.1503), and a folded section such as Under the hood stays folded. Releases up to 0.4.0 have a release per platform, tagged `<Platform>-<version>-build-<build>`, and are shown as before. The badges and the TestFlight review note are left out;
+- writes the newest release for each platform into every element marked `data-version="iOS"`, `"macOS"`, `"tvOS"` or `"latest"`. These count nightly pre-releases, so use them only for text about the beta;
+- writes the App Store version into every element marked `data-version="appstore"`, and into the landing page's `softwareVersion`. It's the newest **full** release: nightlies are published as pre-releases, and a build's release is made a full release once it's on the App Store. The feed doesn't say which releases are pre-releases, so this one comes from the Gitea API (`/api/v1/repos/ArcFin/ArcFin-Apple/releases`, field `prerelease`), from the same request that finds the screenshots. Until there's a full release, or if the API can't be read, the text already in the page stays, so keep it set to the current App Store version;
+- rebuilds the changelog between the `<!-- releases -->` markers in `changelog/index.html`, grouped by version and build, with a platform filter. Each build has one release for every platform that uploaded, tagged `v<version>-build-<build>.<yymmdd>.<hhmmss>` in UTC (`<build>.<unix time>` before 0.5.0 build 7), whose title lists those platforms. Its notes appear once, marked for each of its platforms so the filter still works, under its full build number (Build 7.261128.1503), and a folded section such as Under the hood stays folded. Releases up to 0.4.0 have a release per platform, tagged `<Platform>-<version>-build-<build>`, and are shown as before. The TestFlight and App Store badges, the shields badges and the TestFlight review note are left out;
 - reads the [Arcfin Sync plugin's release feed](https://git.psmattas.com/ArcFin/Arcfin-Sync/releases.rss) too: its releases go in the changelog under the **Plugin** filter, and its newest version into every `data-version="plugin"` element. If only that feed can't be read, the app's changelog is still built and the plugin part is left out;
 - unpacks the newest screenshots for each platform (see [Updating screenshots](#updating-screenshots)).
 - writes `badges/version.svg`, the app's newest version and build, which the app's README shows. Badge services fetch from servers Cloudflare sometimes challenges (it showed "inaccessible"), so the badge is made here instead. If the feed can't be read, the live site's badge is kept.
