@@ -7,16 +7,20 @@ Reads the app repository's release feed once, then:
   included;
 - writes the App Store version, the newest full (not pre-release) release
   from the Gitea API, into every element marked data-version="appstore" and
-  the home page's softwareVersion. Until there's a full release, or if the
-  API can't be read, the page's own text stays;
+  the home page's softwareVersion, and the public beta's version and build,
+  the newest release promoted to the public beta (its notes say "Promoted to
+  the public beta"), into every element marked data-version="beta". Until
+  there's such a release, or if the API can't be read, the page's own text
+  stays;
 - writes the release notes into changelog/index.html, between the
   <!-- releases --> and <!-- /releases --> markers, with the Arcfin Sync
   plugin's releases (from its own feed) under their own filter;
 - writes the plugin's newest version into elements marked
   data-version="plugin";
-- writes badges/version.svg, the app's newest version and build, and
-  badges/plugin.svg, the plugin's newest version, which the READMEs and org
-  pages show. Badge services fetch from servers Cloudflare sometimes
+- writes badges/version.svg, the App Store version and build, badges/beta.svg,
+  the public beta's, and badges/plugin.svg, the plugin's newest version, which
+  the READMEs and org pages show. Nightlies, which only internal testers get,
+  are on the changelog and the Releases page but on no badge. Badge services fetch from servers Cloudflare sometimes
   challenges, so the badge is made here, from the feed this already reads;
 - unpacks each platform's newest screenshots (screenshots-<platform>.zip,
   attached by the app's screenshots workflow) into assets/shots/auto/, over
@@ -311,7 +315,7 @@ def keep_live():
             rewrite(path, change)
             copied += 1
     print(f"kept the live versions and changelog on {copied} pages")
-    for name in (BADGE, PLUGIN_BADGE):
+    for name in (BADGE, BETA_BADGE, PLUGIN_BADGE):
         try:
             live = fetch_live("/" + name)
             with open(os.path.join(SITE, name), "w", encoding="utf-8") as f:
@@ -322,6 +326,7 @@ def keep_live():
 
 
 BADGE = "badges/version.svg"
+BETA_BADGE = "badges/beta.svg"
 PLUGIN_BADGE = "badges/plugin.svg"
 
 
@@ -366,17 +371,43 @@ def read_api():
         return None
 
 
-def appstore_version(releases):
-    """The version of the newest full release, which is the one on the App Store, or None.
-    Nightlies stay pre-releases; a build is made a full release once it's on the App Store."""
+def newest_key(releases, wanted):
+    """The newest published release `wanted` accepts, as a version-and-build key, or None."""
     newest = None
     for release in releases or ():
-        if release.get("prerelease") or release.get("draft"):
+        if release.get("draft") or not wanted(release):
             continue
         for _, key in tag_platforms(release.get("tag_name", ""), release.get("name", "")):
             if newest is None or key > newest:
                 newest = key
-    return f"{newest[0]}.{newest[1]}.{newest[2]}" if newest else None
+    return newest
+
+
+def appstore_key(releases):
+    """The newest full release, which is the one on the App Store. Nightlies stay pre-releases;
+    a build is made a full release once it's on the App Store."""
+    return newest_key(releases, lambda r: not r.get("prerelease"))
+
+
+def beta_key(releases):
+    """The newest build promoted to the public beta: its release notes say so, from the day the
+    internal testers approved it (a build reaching the App Store stays in the public beta too)."""
+    return newest_key(releases, lambda r: "Promoted to the public beta" in (r.get("body") or ""))
+
+
+def version_text(key, with_build=True):
+    version = f"{key[0]}.{key[1]}.{key[2]}"
+    return f"{version} (build {build_number(key)})" if with_build else version
+
+
+def keep_live_badge(name):
+    try:
+        live = fetch_live("/" + name)
+        with open(os.path.join(SITE, name), "w", encoding="utf-8") as f:
+            f.write(live)
+        print(f"kept the live {name}")
+    except Exception as error:
+        warn(f"Couldn't read the live {name} ({error}); keeping the repo's.")
 
 
 def screenshots(releases):
@@ -426,8 +457,17 @@ def main():
         return
 
     labels = version_labels(releases)
-    newest = max(r["key"] for r in releases)
-    badge(f"{newest[0]}.{newest[1]}.{newest[2]} (build {build_number(newest)})")
+    store, beta = appstore_key(api), beta_key(api)
+    # Without the API there's no telling a full release from a nightly, so the badges stay as
+    # they are live rather than show a nightly.
+    if store:
+        badge(version_text(store), "App Store")
+    else:
+        keep_live_badge(BADGE)
+    if beta:
+        badge(version_text(beta), "public beta", BETA_BADGE)
+    else:
+        keep_live_badge(BETA_BADGE)
     try:
         plugin = read_plugin_feed()
     except Exception as error:
@@ -442,12 +482,16 @@ def main():
     software = re.compile(r'("softwareVersion":")[^"]*(")')
 
     shown = dict(labels)
-    appstore = appstore_version(api)
-    if appstore:
-        shown["appstore"] = appstore
-        print(f"appstore: {appstore}")
+    if store:
+        shown["appstore"] = version_text(store, with_build=False)
+        print(f"appstore: {shown['appstore']}")
     else:
         print("appstore: no full release yet; keeping the page's text")
+    if beta:
+        shown["beta"] = version_text(beta)
+        print(f"beta: {shown['beta']}")
+    else:
+        print("beta: no build promoted yet; keeping the page's text")
     if plugin:
         shown["plugin"] = ".".join(map(str, plugin[0]["key"]))
         print(f"plugin: {shown['plugin']}")
